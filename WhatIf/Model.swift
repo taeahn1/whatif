@@ -78,6 +78,10 @@ enum Day {
         return f
     }()
     static func key(_ d: Date) -> String { f.string(from: d) }
+    /// A day ends at 5 a.m., not midnight: bedtimes vary, so the night still belongs to the day before.
+    static let rolloverHours = 5
+    static func logical(_ d: Date) -> Date { start(d.addingTimeInterval(-Double(rolloverHours) * 3600)) }
+    static func endOf(_ day: Date) -> Date { add(1, start(day)).addingTimeInterval(Double(rolloverHours) * 3600) }
     static func date(_ k: String) -> Date { f.date(from: k) ?? Date() }
     static func start(_ d: Date) -> Date { cal.startOfDay(for: d) }
     static func add(_ n: Int, _ d: Date) -> Date { cal.date(byAdding: .day, value: n, to: d)! }

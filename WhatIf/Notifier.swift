@@ -53,9 +53,12 @@ enum Notifier {
 
             if i == 0 {
                 if !open.isEmpty {
-                    let names = open.prefix(3).map(\.text).joined(separator: ", ")
+                    let byKind = Kind.allCases.compactMap { k -> String? in
+                        let n = open.filter { $0.kind == k }.count
+                        return n == 0 ? nil : "\(store.title(k)) \(n)"
+                    }.joined(separator: " · ")
                     at(clock(s.night, on: day), id: "night-0", title: "아직 지킬 약속이 \(open.count)개 남아 있어요",
-                       body: names + (open.count > 3 ? " 외" : ""))
+                       body: byKind)
                 }
             } else {
                 at(clock(s.night, on: day), id: "night-\(i)", title: "오늘의 약속, 지켰나요?",
@@ -67,11 +70,13 @@ enum Notifier {
             guard let due = p.due else { continue }
             let id = p.id.uuidString
             let dueDay = Day.start(due)
-            at(clock(9 * 60, on: Day.add(-1, dueDay)), id: id + "-eve", title: "내일까지의 약속", body: p.text)
+            // Private: never the promise itself, only its kind and the time left.
+            let kind = store.title(p.kind)
+            at(clock(9 * 60, on: Day.add(-1, dueDay)), id: id + "-eve", title: "내일까지 지킬 약속이 있어요", body: kind)
             if p.hasTime {
-                at(due.addingTimeInterval(-30 * 60), id: id + "-soon", title: "30분 뒤 · \(Day.time(due))", body: p.text)
+                at(due.addingTimeInterval(-30 * 60), id: id + "-soon", title: "30분 남은 약속이 있어요", body: kind)
             } else {
-                at(clock(9 * 60, on: dueDay), id: id + "-day", title: "오늘까지의 약속", body: p.text)
+                at(clock(9 * 60, on: dueDay), id: id + "-day", title: "오늘까지 지킬 약속이 있어요", body: kind)
             }
         }
 

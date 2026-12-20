@@ -8,7 +8,7 @@ final class Store: ObservableObject {
     @Published private(set) var pledges: [Pledge] = []
     @Published private(set) var log: [LogEntry] = []
     @Published var settings = Settings() { didSet { if !loading { save(); Notifier.reschedule(self) } } }
-    @Published var today: String = Day.key(Date())
+    @Published var today: String = Day.key(Day.logical(Date()))
 
     private struct Disk: Codable { var pledges: [Pledge]; var log: [LogEntry]; var settings: Settings }
     private let url: URL = {
@@ -40,7 +40,7 @@ final class Store: ObservableObject {
         Notifier.reschedule(self)
     }
 
-    func refreshDay() { today = Day.key(Date()); objectWillChange.send() }
+    func refreshDay() { today = Day.key(Day.logical(Date())); objectWillChange.send() }
 
     func title(_ k: Kind) -> String {
         let t = settings.titles[k.rawValue] ?? ""
@@ -146,8 +146,8 @@ final class Store: ObservableObject {
     // MARK: - Reading
 
     func deadline(_ p: Pledge) -> Date? {
-        if let d = p.due { return p.hasTime ? d : Day.add(1, Day.start(d)) }
-        if p.kind == .once { return Day.add(1, Day.start(p.created)) }
+        if let d = p.due { return p.hasTime ? d : Day.endOf(d) }
+        if p.kind == .once { return Day.endOf(Day.logical(p.created)) }
         return nil
     }
 
@@ -172,13 +172,13 @@ final class Store: ObservableObject {
     }
 
     var pending: [Pending] {
-        let start = Day.start(Date())
+        let start = Day.logical(Date())
         var out: [Pending] = []
         for p in pledges {
             switch p.kind {
             case .routine:
                 guard !p.retired else { continue }
-                var d = max(Day.start(p.created), Day.add(-7, start))
+                var d = max(Day.logical(p.created), Day.add(-7, start))
                 var missed: [String] = []
                 while d < start {
                     let k = Day.key(d)
