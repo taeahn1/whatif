@@ -71,6 +71,7 @@ final class Store: ObservableObject {
 
     func erase(_ p: Pledge) {
         guard canAmend(p) else { return }
+        if let e = p.eventID { settings.erasedEvents = (settings.erasedEvents ?? []) + [e] }
         pledges.removeAll { $0.id == p.id }
         log.removeAll { $0.pledgeID == p.id }
         commit()
@@ -84,7 +85,8 @@ final class Store: ObservableObject {
         guard settings.calendar == true, CalendarSync.authorized else { return }
         let found = CalendarSync.scan(from: Day.logical(Date()))
         var changed = false
-        for f in found {
+        let erased = Set(settings.erasedEvents ?? [])
+        for f in found where !erased.contains(f.id) {
             if let i = pledges.firstIndex(where: { $0.eventID == f.id }) {
                 guard !pledges[i].closed else { continue }
                 let due = f.allDay ? Day.start(f.start) : f.start

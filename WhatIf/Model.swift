@@ -53,6 +53,7 @@ struct Settings: Codable, Equatable {
     var titles: [String: String] = [:]
     var onboarded: Bool = false
     var calendar: Bool? = nil
+    var erasedEvents: [String]? = nil   // calendar events erased here never come back
 }
 
 /// Something from the past that still needs an answer.
