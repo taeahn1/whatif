@@ -11,50 +11,72 @@ struct DueEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    quick("기한 없음", nil)
-                    quick("오늘", 0)
-                    quick("내일", 1)
-                    quick("모레", 2)
-                    quick("이번 주말", weekendOffset)
-                    quick("다음 주", nextMondayOffset)
-                }
-            }
-
+            quickRow
             calendar
+            timeToggle
+            if hasTime && due != nil { timeSection }
+        }
+        .onAppear(perform: load)
+    }
 
-            HStack {
-                Text("시간").font(Typo.sans(15)).foregroundStyle(Ink.ink)
-                Spacer()
-                Toggle2(on: Binding(get: { hasTime && due != nil }, set: { v in
-                    if due == nil { due = Day.start(Date()) }
-                    hasTime = v
-                    apply()
-                }))
-            }
-            if hasTime && due != nil {
-                HStack(spacing: 12) {
-                    stepper("−", -30)
-                    Text(Day.clock(minutes))
-                        .font(Typo.serif(24, .medium)).monospacedDigit()
-                        .frame(maxWidth: .infinity)
-                        .contentTransition(.numericText())
-                    stepper("+", 30)
-                }
-                HStack(spacing: 8) {
-                    ForEach([9 * 60, 12 * 60, 15 * 60, 18 * 60, 20 * 60], id: \.self) { m in
-                        Chip(title: Day.clock(m).replacingOccurrences(of: "오전 ", with: "").replacingOccurrences(of: "오후 ", with: m >= 12 * 60 ? "" : ""), on: minutes == m) {
-                            minutes = m; apply()
-                        }
-                    }
-                }
+    private func load() {
+        guard let d = due else { return }
+        month = d
+        if hasTime {
+            let c = cal.dateComponents([.hour, .minute], from: d)
+            minutes = (c.hour ?? 18) * 60 + (c.minute ?? 0)
+        }
+    }
+
+    private var quickRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                quick("기한 없음", nil)
+                quick("오늘", 0)
+                quick("내일", 1)
+                quick("모레", 2)
+                quick("이번 주말", weekendOffset)
+                quick("다음 주", nextMondayOffset)
             }
         }
-        .onAppear {
-            if let d = due {
-                month = d
-                if hasTime { let c = cal.dateComponents([.hour, .minute], from: d); minutes = c.hour! * 60 + c.minute! }
+    }
+
+    private var timeBinding: Binding<Bool> {
+        Binding(get: { hasTime && due != nil }, set: { v in
+            if due == nil { due = Day.start(Date()) }
+            hasTime = v
+            apply()
+        })
+    }
+
+    private var timeToggle: some View {
+        HStack {
+            Text("시간").font(Typo.sans(15)).foregroundStyle(Ink.ink)
+            Spacer()
+            Toggle2(on: timeBinding)
+        }
+    }
+
+    private static let presets: [Int] = [540, 720, 900, 1080, 1200]
+
+    private func presetTitle(_ m: Int) -> String {
+        let h = m / 60
+        return "\(h > 12 ? h - 12 : h)시"
+    }
+
+    private var timeSection: some View {
+        VStack(spacing: 14) {
+            HStack(spacing: 12) {
+                stepper("−", -30)
+                Text(Day.clock(minutes))
+                    .font(Typo.serif(24, .medium)).monospacedDigit()
+                    .frame(maxWidth: .infinity)
+                stepper("+", 30)
+            }
+            HStack(spacing: 8) {
+                ForEach(Self.presets, id: \.self) { m in
+                    Chip(title: presetTitle(m), on: minutes == m) { minutes = m; apply() }
+                }
             }
         }
     }
