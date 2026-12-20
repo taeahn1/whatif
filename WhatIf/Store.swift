@@ -76,6 +76,33 @@ final class Store: ObservableObject {
         commit()
     }
 
+    // MARK: - Calendar
+
+    /// New "…약속" events are written in as promises; a moved event moves its deadline.
+    /// A deleted event leaves its promise standing: it was written, so it is kept or withdrawn.
+    func syncCalendar() {
+        guard settings.calendar == true, CalendarSync.authorized else { return }
+        let found = CalendarSync.scan(from: Day.logical(Date()))
+        var changed = false
+        for f in found {
+            if let i = pledges.firstIndex(where: { $0.eventID == f.id }) {
+                guard !pledges[i].closed else { continue }
+                let due = f.allDay ? Day.start(f.start) : f.start
+                if pledges[i].due != due || pledges[i].hasTime == f.allDay {
+                    pledges[i].due = due; pledges[i].hasTime = !f.allDay; changed = true
+                }
+            } else {
+                var p = Pledge(text: f.text, kind: f.kind)
+                p.due = f.allDay ? Day.start(f.start) : f.start
+                p.hasTime = !f.allDay
+                p.eventID = f.id
+                pledges.append(p)
+                changed = true
+            }
+        }
+        if changed { commit() }
+    }
+
     // MARK: - Keeping
 
     func isKept(_ p: Pledge) -> Bool {

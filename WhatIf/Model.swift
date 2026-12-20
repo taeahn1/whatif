@@ -31,6 +31,7 @@ struct Pledge: Codable, Identifiable, Equatable {
     var settledDays: [String] = []     // routine: missed days already settled
     var lastAsked: String? = nil       // others without due: last day we asked
     var retired: Bool = false          // routine withdrawn for good
+    var eventID: String? = nil         // came from a calendar event
 }
 
 enum Outcome: String, Codable { case kept, withdrawn }
@@ -51,6 +52,7 @@ struct Settings: Codable, Equatable {
     var night: Int = 22 * 60
     var titles: [String: String] = [:]
     var onboarded: Bool = false
+    var calendar: Bool? = nil
 }
 
 /// Something from the past that still needs an answer.

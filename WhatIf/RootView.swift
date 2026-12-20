@@ -62,7 +62,7 @@ struct RootView: View {
             if phase == .active { store.refreshDay() }
         }
         .onChange(of: phase) { _, p in
-            if p == .active { store.refreshDay(); Notifier.reschedule(store) }
+            if p == .active { store.refreshDay(); store.syncCalendar(); Notifier.reschedule(store) }
         }
     }
 
