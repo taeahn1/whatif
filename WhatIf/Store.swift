@@ -40,7 +40,7 @@ final class Store: ObservableObject {
         Notifier.reschedule(self)
     }
 
-    func refreshDay() { today = Day.key(Date()) }
+    func refreshDay() { today = Day.key(Date()); objectWillChange.send() }
 
     func title(_ k: Kind) -> String {
         let t = settings.titles[k.rawValue] ?? ""
@@ -158,7 +158,7 @@ final class Store: ObservableObject {
             guard p.kind == k else { return false }
             if k == .routine { return !p.retired }
             if p.closed { return log.contains { $0.pledgeID == p.id && $0.day == today && $0.outcome == .kept } }
-            if let d = deadline(p), d < start { return false }
+            if let d = deadline(p), d <= now { return false }
             return true
         }.sorted { a, b in
             if k == .routine { return a.created < b.created }
@@ -189,7 +189,7 @@ final class Store: ObservableObject {
             case .once, .others:
                 guard !p.closed else { continue }
                 if let dl = deadline(p) {
-                    if dl < start { out.append(Pending(pledge: p, day: Day.key(p.due ?? p.created), why: .missed)) }
+                    if dl <= Date() { out.append(Pending(pledge: p, day: Day.key(p.due ?? p.created), why: .missed)) }
                 } else if Day.diff(p.created, Date()) >= 3 && p.lastAsked.map({ Day.diff(Day.date($0), Date()) >= 3 }) ?? true {
                     out.append(Pending(pledge: p, day: today, why: .undated))
                 }

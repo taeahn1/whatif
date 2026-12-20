@@ -108,9 +108,16 @@ enum Day {
 
     static func clock(_ minutes: Int) -> String {
         let h = minutes / 60, m = minutes % 60
+        if h == 0 { return m == 0 ? "밤 12시" : "밤 12시 \(m)분" }
         let ap = h < 12 ? "오전" : "오후"
         let hh = h % 12 == 0 ? 12 : h % 12
         return m == 0 ? "\(ap) \(hh)시" : "\(ap) \(hh)시 \(m)분"
+    }
+
+    static func remaining(_ seconds: TimeInterval) -> String {
+        let m = max(1, Int(seconds / 60))
+        if m < 60 { return "\(m)분 남음" }
+        return m % 60 == 0 ? "\(m / 60)시간 남음" : "\(m / 60)시간 \(m % 60)분 남음"
     }
 
     static func long(_ k: String) -> String {

@@ -56,12 +56,14 @@ enum DateParser {
         }
 
         var minutes: Int?
+        var midnight = false
         if let m = match("(오전|오후|아침|저녁|밤|낮|새벽)?\\s*(\\d{1,2})\\s*시\\s*(?:(\\d{1,2})\\s*분|(반))?", s), var h = Int(m[2]!), h <= 24 {
             let mark = m[1] ?? ""
             let mm = m[3].flatMap { Int($0) } ?? (m[4] != nil ? 30 : 0)
             if ["오후", "저녁", "밤"].contains(mark), h < 12 { h += 12 }
             else if mark == "낮", h < 6 { h += 12 }
             else if mark.isEmpty, (1...7).contains(h) { h += 12 }
+            else if (mark.isEmpty || mark == "밤"), h == 12, cal.component(.hour, from: now) >= 13 { h = 0; midnight = true }
             if h == 24 { h = 0 }
             minutes = h * 60 + min(mm, 59)
         } else if let m = match("(?<!\\d)(\\d{1,2}):(\\d{2})(?!\\d)", s), let h = Int(m[1]!), let mm = Int(m[2]!), h < 24, mm < 60 {
@@ -70,9 +72,10 @@ enum DateParser {
 
         if day == nil && minutes == nil { return nil }
         var base = day ?? today
+        if midnight, Day.key(base) == Day.key(today) { base = Day.add(1, today) }
         if let mins = minutes {
             var d = cal.date(bySettingHour: mins / 60, minute: mins % 60, second: 0, of: base)!
-            if day == nil && d < now { d = Day.add(1, d) }
+            if day == nil && !midnight && d < now { d = Day.add(1, d) }
             base = d
             return Hit(date: base, hasTime: true)
         }

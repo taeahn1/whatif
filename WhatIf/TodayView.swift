@@ -100,12 +100,16 @@ struct DueTag: View {
     var date: Date
     var hasTime: Bool
     var body: some View {
-        let n = Day.diff(Date(), date)
+        let now = Date()
+        let n = Day.diff(now, date)
+        let left = date.timeIntervalSince(now)
+        let soon = hasTime && left > 0 && left < 24 * 3600
         HStack(spacing: 6) {
-            Text(n <= 0 ? "오늘까지" : "D-\(n)")
+            Text(soon ? Day.remaining(left) : (n <= 0 ? "오늘까지" : "D-\(n)"))
                 .font(Typo.sans(11, .bold))
-                .foregroundStyle(n <= 1 ? Ink.seal : Ink.faded)
-            Text(Day.label(date, hasTime: hasTime)).font(Typo.sans(12)).foregroundStyle(Ink.faded)
+                .foregroundStyle(soon || n <= 1 ? Ink.seal : Ink.faded)
+            Text(soon ? Day.time(date) : Day.label(date, hasTime: hasTime))
+                .font(Typo.sans(12)).foregroundStyle(Ink.faded)
         }
     }
 }

@@ -58,6 +58,9 @@ struct RootView: View {
             if a.contains("record") { tab = .record }
             if a.contains("-compose") { overlay = .write(.others) }
         }
+        .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
+            if phase == .active { store.refreshDay() }
+        }
         .onChange(of: phase) { _, p in
             if p == .active { store.refreshDay(); Notifier.reschedule(store) }
         }
