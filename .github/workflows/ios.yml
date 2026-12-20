@@ -1,0 +1,93 @@
+name: ios
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Upload to TestFlight"
+        type: boolean
+        default: true
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          ls /Applications | grep Xcode
+          brew install xcodegen
+          xcodegen generate -q
+      - name: Simulator build and screenshots
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k in sorted(d,reverse=True) for x in d[k] if x['name'].startswith('iPhone 17 Pro') or x['name'].startswith('iPhone 16 Pro')))")
+          xcodebuild build -project WhatIf.xcodeproj -scheme WhatIf -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+          xcrun simctl boot $UDID || true
+          xcrun simctl bootstatus $UDID -b
+          APP=$(find build/Build/Products -name WhatIf.app -maxdepth 3 | head -1)
+          xcrun simctl install $UDID "$APP"
+          mkdir -p shots
+          for mode in light dark; do
+            xcrun simctl ui $UDID appearance $mode
+            xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -demo
+            sleep 6
+            xcrun simctl io $UDID screenshot shots/today-$mode.png
+          done
+          xcrun simctl ui $UDID appearance light
+          xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -demo -tab record
+          sleep 5; xcrun simctl io $UDID screenshot shots/record.png
+          xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -demo -compose
+          sleep 6; xcrun simctl io $UDID screenshot shots/compose.png
+          xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -fresh
+          sleep 5; xcrun simctl io $UDID screenshot shots/onboarding.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shots
+          path: shots
+      - name: Archive and upload to TestFlight
+        if: github.event_name == 'workflow_dispatch' && inputs.release
+        env:
+          P12: ${{ secrets.DIST_P12 }}
+          P12_PASS: ${{ secrets.DIST_P12_PASS }}
+          PROFILE: ${{ secrets.APP_PROFILE }}
+          PROFILE_UUID: ${{ secrets.APP_PROFILE_UUID }}
+          ASC_KEY: ${{ secrets.ASC_KEY }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.TEAM_ID }}
+        run: |
+          set -euo pipefail
+          security create-keychain -p build build.keychain
+          security unlock-keychain -p build build.keychain
+          security set-keychain-settings -lut 21600 build.keychain
+          security list-keychains -d user -s build.keychain $(security list-keychains -d user | tr -d '"')
+          echo "$P12" | base64 -D > /tmp/dist.p12
+          security import /tmp/dist.p12 -k build.keychain -P "$P12_PASS" -T /usr/bin/codesign >/dev/null
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k build build.keychain >/dev/null
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE" | base64 -D > ~/Library/MobileDevice/Provisioning\ Profiles/$PROFILE_UUID.mobileprovision
+          mkdir -p ~/private_keys && echo "$ASC_KEY" | base64 -D > ~/private_keys/AuthKey_$ASC_KEY_ID.p8
+          BUILD=$(date -u +%Y%m%d%H%M)
+          xcodebuild archive -project WhatIf.xcodeproj -scheme WhatIf -destination generic/platform=iOS \
+            -archivePath /tmp/WhatIf.xcarchive DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" APP_PROFILE="$PROFILE_UUID" CURRENT_PROJECT_VERSION="$BUILD" -quiet
+          cat > /tmp/ExportOptions.plist <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict><key>io.github.taeahn1.whatif</key><string>$PROFILE_UUID</string></dict>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          EOF
+          xcodebuild -exportArchive -archivePath /tmp/WhatIf.xcarchive -exportPath /tmp/export -exportOptionsPlist /tmp/ExportOptions.plist
+          xcrun altool --upload-app -f /tmp/export/*.ipa -t ios --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          echo "Uploaded build $BUILD"
