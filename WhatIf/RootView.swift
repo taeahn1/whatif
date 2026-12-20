@@ -101,7 +101,8 @@ struct TabBar: View {
         }
         .padding(.leading, 26).padding(.trailing, 22).padding(.vertical, 10)
         .background(
-            LinearGradient(colors: [Ink.paper.opacity(0), Ink.paper, Ink.paper], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Ink.paper.opacity(0), Ink.paper.opacity(0.95), Ink.paper], startPoint: .top, endPoint: .center)
+                .padding(.top, -30)
                 .ignoresSafeArea()
         )
     }

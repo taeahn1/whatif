@@ -59,6 +59,7 @@ struct Pending: Identifiable, Equatable {
     var pledge: Pledge
     var day: String          // for routines: the missed day
     var why: Why
+    var days: [String] = []
     var id: String { pledge.id.uuidString + day }
 }
 

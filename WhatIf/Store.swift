@@ -108,13 +108,16 @@ final class Store: ObservableObject {
     func withdraw(_ item: Pending, reason: String) {
         guard let i = pledges.firstIndex(where: { $0.id == item.pledge.id }) else { return }
         let r = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        let days = item.days.isEmpty ? [item.day] : item.days
         if item.pledge.kind == .routine {
-            pledges[i].settledDays.append(item.day)
+            pledges[i].settledDays.append(contentsOf: days)
         } else {
             pledges[i].closed = true
         }
-        log.append(LogEntry(pledgeID: item.pledge.id, day: item.day, text: item.pledge.text,
-                            kind: item.pledge.kind, outcome: .withdrawn, reason: r))
+        for d in days {
+            log.append(LogEntry(pledgeID: item.pledge.id, day: d, text: item.pledge.text,
+                                kind: item.pledge.kind, outcome: .withdrawn, reason: r))
+        }
         commit()
     }
 
@@ -122,7 +125,7 @@ final class Store: ObservableObject {
     func renew(_ item: Pending, due: Date?, hasTime: Bool) {
         guard let i = pledges.firstIndex(where: { $0.id == item.pledge.id }) else { return }
         if item.pledge.kind == .routine {
-            pledges[i].settledDays.append(item.day)
+            pledges[i].settledDays.append(contentsOf: item.days.isEmpty ? [item.day] : item.days)
         } else if item.why == .undated && due == nil {
             pledges[i].lastAsked = today
         } else {
@@ -176,13 +179,13 @@ final class Store: ObservableObject {
             case .routine:
                 guard !p.retired else { continue }
                 var d = max(Day.start(p.created), Day.add(-7, start))
+                var missed: [String] = []
                 while d < start {
                     let k = Day.key(d)
-                    if !p.keptDays.contains(k) && !p.settledDays.contains(k) {
-                        out.append(Pending(pledge: p, day: k, why: .missed))
-                    }
+                    if !p.keptDays.contains(k) && !p.settledDays.contains(k) { missed.append(k) }
                     d = Day.add(1, d)
                 }
+                if let last = missed.last { out.append(Pending(pledge: p, day: last, why: .missed, days: missed)) }
             case .once, .others:
                 guard !p.closed else { continue }
                 if let dl = deadline(p) {

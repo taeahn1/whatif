@@ -128,7 +128,7 @@ struct PendingStack: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(item.pledge.text).font(Typo.serif(18)).foregroundStyle(Ink.ink)
                                 .multilineTextAlignment(.leading)
-                            Text(item.why == .undated ? "언제 지킬지 정해 주세요" : Day.long(item.day))
+                            Text(item.why == .undated ? "언제 지킬지 정해 주세요" : (item.days.count > 1 ? "\(item.days.count)일 지키지 못함" : Day.long(item.day)))
                                 .font(Typo.sans(12)).foregroundStyle(Ink.faded)
                         }
                         Spacer()
@@ -204,7 +204,7 @@ struct SettleSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text(item.why == .undated ? "기한을 정할 약속" : "\(Day.long(item.day))의 약속")
+            Text(item.why == .undated ? "기한을 정할 약속" : (item.days.count > 1 ? "\(item.days.count)일 동안 지키지 못한 약속" : "\(Day.long(item.day))의 약속"))
                 .font(Typo.sans(13, .medium)).foregroundStyle(Ink.seal)
             Text(item.pledge.text).font(Typo.serif(26, .medium)).foregroundStyle(Ink.ink)
 
