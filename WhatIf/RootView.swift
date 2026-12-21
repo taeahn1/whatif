@@ -1,4 +1,5 @@
 import SwiftUI
+import EventKit
 import UserNotifications
 
 @main
@@ -59,10 +60,13 @@ struct RootView: View {
             if a.contains("-compose") { overlay = .write(.others) }
         }
         .onReceive(Timer.publish(every: 30, on: .main, in: .common).autoconnect()) { _ in
-            if phase == .active { store.refreshDay() }
+            if phase == .active { store.refreshDay(); store.syncCalendar() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
+            store.syncCalendar(); Notifier.reschedule(store)
         }
         .onChange(of: phase) { _, p in
-            if p == .active { store.refreshDay(); store.syncCalendar(); Notifier.reschedule(store) }
+            if p == .active { CalendarSync.events.refreshSourcesIfNecessary(); store.refreshDay(); store.syncCalendar(); Notifier.reschedule(store) }
         }
     }
 
