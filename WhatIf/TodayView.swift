@@ -46,7 +46,7 @@ struct TodayView: View {
                             .padding(.horizontal, 12).padding(.vertical, 7)
                             .overlay(Capsule().strokeBorder(Ink.rule))
                     }
-                    .buttonStyle(Press())
+                    .buttonStyle(Press(scale: 0.97))
                 }
             }
         }

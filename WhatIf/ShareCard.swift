@@ -138,7 +138,7 @@ struct ShareScreen: View {
                 .frame(maxWidth: .infinity).frame(height: 52)
                 .background(Color(red: 0.94, green: 0.91, blue: 0.86), in: RoundedRectangle(cornerRadius: 14))
         }
-        .buttonStyle(Press())
+        .buttonStyle(Press(scale: 0.97))
     }
 }
 
