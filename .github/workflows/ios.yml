@@ -40,6 +40,8 @@ jobs:
           xcrun simctl ui $UDID appearance light
           xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -demo -tab record
           sleep 5; xcrun simctl io $UDID screenshot shots/record.png
+          xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -demo -card
+          sleep 5; xcrun simctl io $UDID screenshot shots/card.png
           xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -demo -compose
           sleep 6; xcrun simctl io $UDID screenshot shots/compose.png
           xcrun simctl launch --terminate-running-process $UDID io.github.taeahn1.whatif -fresh

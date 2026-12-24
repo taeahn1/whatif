@@ -11,6 +11,7 @@ enum Overlay: Equatable {
 struct TodayView: View {
     @EnvironmentObject var store: Store
     @Binding var overlay: Overlay
+    @State private var showCard = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -36,8 +37,21 @@ struct TodayView: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(Day.long(store.today)).font(Typo.sans(13, .medium)).foregroundStyle(Ink.faded)
-            Text("약속").font(Typo.serif(40, .semibold)).foregroundStyle(Ink.ink)
+            HStack(alignment: .lastTextBaseline) {
+                Text("약속").font(Typo.serif(40, .semibold)).foregroundStyle(Ink.ink)
+                Spacer()
+                if !store.results(store.yesterday).isEmpty {
+                    Button { Haptic.tap(); showCard = true } label: {
+                        Text("어제 카드").font(Typo.sans(13, .medium)).foregroundStyle(Ink.ink)
+                            .padding(.horizontal, 12).padding(.vertical, 7)
+                            .overlay(Capsule().strokeBorder(Ink.rule))
+                    }
+                    .buttonStyle(Press())
+                }
+            }
         }
+        .onAppear { if ProcessInfo.processInfo.arguments.contains("-card") { showCard = true } }
+        .fullScreenCover(isPresented: $showCard) { ShareScreen().environmentObject(store) }
     }
 
     private func section(_ k: Kind) -> some View {

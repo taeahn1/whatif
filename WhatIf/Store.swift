@@ -263,3 +263,39 @@ final class Store: ObservableObject {
         settings.onboarded = true
     }
 }
+
+// MARK: - Yesterday's card
+
+struct DayResult: Identifiable {
+    var id: String
+    var text: String
+    var kind: Kind
+    var kept: Bool
+}
+
+extension Store {
+    var yesterday: String { Day.key(Day.add(-1, Day.date(today))) }
+
+    /// Checked = kept (on the day it was checked). Deadline passed that day unchecked = broken. Not yet due = not counted.
+    func results(_ day: String) -> [DayResult] {
+        var out: [DayResult] = []
+        let d = Day.date(day)
+        for p in pledges {
+            let keptThatDay = log.contains { $0.pledgeID == p.id && $0.day == day && $0.outcome == .kept }
+            if keptThatDay { out.append(DayResult(id: p.id.uuidString, text: p.text, kind: p.kind, kept: true)); continue }
+            switch p.kind {
+            case .routine:
+                guard Day.logical(p.created) <= d else { continue }
+                if p.retired, let r = log.filter({ $0.pledgeID == p.id && $0.outcome == .withdrawn }).map(\.day).max(), r <= day { continue }
+                out.append(DayResult(id: p.id.uuidString, text: p.text, kind: p.kind, kept: false))
+            case .once, .others:
+                guard let dl = deadline(p), dl <= Date(),
+                      Day.key(Day.logical(dl.addingTimeInterval(-1))) == day else { continue }
+                let keptInTime = log.contains { $0.pledgeID == p.id && $0.outcome == .kept && $0.day <= day }
+                if !keptInTime { out.append(DayResult(id: p.id.uuidString, text: p.text, kind: p.kind, kept: false)) }
+            }
+        }
+        let order = Kind.allCases
+        return out.sorted { (order.firstIndex(of: $0.kind)!, $0.kept ? 0 : 1) < (order.firstIndex(of: $1.kind)!, $1.kept ? 0 : 1) }
+    }
+}

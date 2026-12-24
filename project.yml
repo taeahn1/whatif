@@ -28,6 +28,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
         NSCalendarsFullAccessUsageDescription: 캘린더에서 이름이 '약속' 또는 '내약속'으로 끝나는 일정을 찾아 약속으로 등록해요. 일정은 읽기만 해요.
+        NSPhotoLibraryAddUsageDescription: 어제의 약속 카드를 사진첩에 저장해요.
         NSCalendarsUsageDescription: 캘린더에서 이름이 '약속' 또는 '내약속'으로 끝나는 일정을 찾아 약속으로 등록해요.
     settings:
       base:
